@@ -51,6 +51,7 @@ The plan may have been written days ago; the server may have moved. Before confi
 1. `list_api_definitions`, `list_queries`, `list_flows`, `list_test_groups`, `list_prerequisite_templates` — does each `create` block's name still not exist, and does each `reuse` block's target still exist?
 2. `get_environment` / `list_environments` — does the target environment exist, and which of the plan's env vars (and `${SECRET:…}` values) are already set? A truncated variable listing proves presence only — confirm absence per `negotiation/env-vars.md` §6.
 3. `health_check` — is the dashboard reachable (this rule's writes all go through it)?
+4. `manage_labels(action='list')` — which of the labels the plan names are missing from the project's labels list (see *Labels the plan names* in Step 4)?
 
 **`list_*` results are capped at 20,000 chars and truncate silently** (apart from a trailing `... [result truncated]` marker), so a listing proves a name is **taken**, never that it is **free**. Confirm every `create` block's name and every `reuse` block's target with a **targeted lookup** — `get_api_definition` / `get_query` / `get_flow` / `get_test_group` / `get_prerequisite_template` — which returns the artifact or raises a 404. Building a `create` whose name only *looked* free is exactly the collision this pre-flight exists to prevent.
 
@@ -99,7 +100,9 @@ Follow the plan's Build Order, which always resolves to this type order:
 3. **API definitions** — `create_or_update_api`. Adding test cases to an API the plan marks `reuse` is **additive** — never touch its other test cases.
 4. **Prerequisite templates** — `manage_prerequisite_template(action="create")`, after the APIs they reference exist.
 5. **Flows** — `validate_flow` first, then `create_flow`, one call per flow, subflows before parents.
-6. **Test group** — `create_test_group` with the plan's items and order.
+6. **Test group** — `create_test_group` with the plan's items and order. A plan written before groups had labels may carry `tags` in this block; pass it as it is — the tool stores it as the group's labels.
+
+**Labels the plan names.** An artifact can only carry a label that is in the project's labels list. In Step 2, call `manage_labels(action='list')` once and compare it with every `labels` (and group `tags`) value in the plan. Labels missing from the list are shown in the Step 3 manifest under **Will create** (`N labels: …`), and the one build confirmation covers creating them. Create them **first**, before step 1, with `manage_labels(action='create', name=…)` — so no block stops halfway on an unknown label.
 
 Pass each block's `args` **exactly as the plan holds them**, with only `${SECRET:…}` substituted. Do not reformat payloads, rename artifacts, add assertions, or "improve" a test case in passing.
 

@@ -53,13 +53,13 @@ Ask in this exact order, one message per question:
    ```
 
    Whatever differs from the saved binding becomes that item's `config.dataset_override` (see *Item Structure*) — the flow / test case itself is never changed by a group. An API item selecting **several** test cases cannot take an override (its bound cases run their own rows through pytest); say so if the user asks for one. Skip this question when no item is data-driven. Tell the user that **any failed row fails the item**, so with stop-on-failure the group stops after that item.
-4. **Group settings — ONE grouped message: stop-on-failure + release + tags.** Do **not** ask these three one-by-one:
+4. **Group settings — ONE grouped message: stop-on-failure + release + labels.** Do **not** ask these three one-by-one:
 
    ```
    Group settings (defaults shown — confirm or change any):
    - Stop on first failure? default: no (run every item)
    - Release tag (e.g. v1.2) for release comparison? default: none
-   - Tags (e.g. smoke, regression) for filtering? default: none
+   - Labels (your own words for finding this group, e.g. purchase, nightly)? default: none
    ```
 
    (`dry_run` stays `false` unless the user asks for a no-op validation run.) Accepting the defaults in one reply is the explicit confirmation of all three.
@@ -77,7 +77,7 @@ Only after **all questions above are answered**, present the full summary:
 - **Items in order**: each as `type → name` (e.g. `flow → login_flow`, `test_suite → test_checkout`), with its data for data-driven items (`as saved: users.csv` / `override: inline 3 rows, parallel ×3` / `no data`)
 - **Execution config**: `stop_on_failure`, `dry_run`
 - **Release** tag — or "none"
-- **Tags** — or "none"
+- **Labels** — or "none" (the user's own words for finding the group; see `ai-rules/reference/description-and-note.md`)
 - **Assumptions** you applied (list every default)
 
 Then ask: **"Does this look right, or would you like to change anything before I build it?"**
@@ -91,7 +91,7 @@ Do not proceed until the user explicitly confirms. If the user requests a change
 Only after explicit user confirmation:
 
 1. Confirm **every item exists** (`get_test_group_available_items`). Create any missing flow/suite first under its own negotiation rule.
-2. Call `create_test_group` with the agreed `name`, `description`, `note` (when given), `items`, `release`, `tags`, and `execution_config`.
+2. Call `create_test_group` with the agreed `name`, `description`, `note` (when given), `items`, `release`, `labels`, and `execution_config`.
    - Pass each item as just `{ "type", "name" }` (add `config.parameters` only when the flow needs input values — see *Item Structure*). The server **auto-generates** `id`, `order`, `description`, and `config` for every item, so you never hand-build them.
    - **For updates:** call `get_test_group` first, modify the complete group object, then send it all back via `update_test_group` — it replaces the entire definition. Use `modify_test_group_items` for incremental add / reorder / remove.
 3. Call `validate_test_group` before executing — catch missing or malformed items early.

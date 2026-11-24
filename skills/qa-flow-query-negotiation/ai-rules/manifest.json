@@ -128,6 +128,7 @@
         "manage_scheme",
         "manage_app_release",
         "manage_prerequisite_template",
+        "manage_labels",
         "clear_jobs",
         "generate_test_suite",
         "execute_test_group",
@@ -169,7 +170,7 @@
       "id": "description-and-note",
       "path": "reference/description-and-note.md",
       "kind": "reference",
-      "title": "Description and note — assistant drafts the description in the name question; the note is the user's own checklist",
+      "title": "Description, note and labels — assistant drafts the description in the name question; the note and the labels are the user's own",
       "gated_tools": []
     },
     {

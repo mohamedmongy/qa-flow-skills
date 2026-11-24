@@ -168,7 +168,9 @@ Present the candidate packaging(s) with the step count each flow would carry and
 
 Scenarios the spec marks unreachable are **not** planned as steps; they go to Coverage as ⚠️ partial with the reason.
 
-**Test group section.** One message: the group name (with availability), the flows in the spec's stated ordering, stop-on-failure, tags, and release.
+**Test group section.** One message: the group name (with availability), the flows in the spec's stated ordering, stop-on-failure, labels, and release.
+
+**Labels in a plan.** Labels come from the project's managed list. The plan records the labels the user chose as they are; `operations/plan-execute.md` compares them with the list at pre-flight and creates the missing ones under the build's one confirmation. This rule creates nothing, labels included.
 
 **Plan-level settings.** The target environment (its own question), the plan file path, and anything the spec left ambiguous that is not owned by a section above.
 

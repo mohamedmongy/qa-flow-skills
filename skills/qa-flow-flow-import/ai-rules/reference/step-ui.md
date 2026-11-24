@@ -127,7 +127,8 @@ The app, its bundle id / package and the site URL come from the release — `{{r
   ```
 
   Each key becomes `{{context.<step name>.<key>}}` (and `{{context.<key>}}`). Exports of a failed step are dropped. A script may instead print one line per export — the marker `QA_FLOW_EXPORT`, then a JSON object — to its output; several lines add up, a later line wins on a shared name, and the exports file wins over them.
-- **Log.** stdout and stderr are saved as `<step name>.log` under `Reports/ui/<flow>/<timestamp>/` (`REPORTS_DIR` / `QA_FLOW_UI_ARTIFACTS_DIR`); the step error names the file. Screenshots are the script's to take — nothing is captured automatically.
+- **Log.** stdout and stderr are saved as `<step name>.log` under `Reports/ui/<flow>/<timestamp>/` (`REPORTS_DIR` / `QA_FLOW_UI_ARTIFACTS_DIR`); the step error names the file. Screenshots are the script's to take — nothing is captured automatically. The images (`.png`, `.jpg`, `.jpeg`) a script saves into `QA_FLOW_ARTIFACTS_DIR` show as thumbnails under the step in the dashboard's flow run results — give each step's files their own names, since the run's steps share the folder.
+- **Session link.** A step that ran on a cloud provider and opened its session with `open_driver` gets a **🎬 Open session recording** link in the flow run results (and a `🎬 Session: <url>` line in the run's output): the session's page on the provider, where its video is. It needs a login to that provider. Playwright steps (`open_page`) and Local steps get none; a HyperExecute step links to its job. The link is the provider's `session_link` setting (Device Providers) and never affects the step's result.
 
 ## API responses
 
