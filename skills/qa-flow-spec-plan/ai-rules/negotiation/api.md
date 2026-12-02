@@ -146,6 +146,7 @@ The authoritative schema is the `qa-flow://schemas/test-case` MCP resource (`mcp
   "expected_execution_time": 3.5,
   "payload": {},
   "params": {},
+  "headers": {},
   "assertions": [],
   "context_export": {},
   "tags": [],
@@ -160,13 +161,14 @@ The authoritative schema is the `qa-flow://schemas/test-case` MCP resource (`mcp
 - `expected_execution_time`: default `3.5` — max seconds before the test is flagged slow
 - `payload`: request body fields to override for this test case (empty `{}` if none); values support `{{env.VAR_NAME}}` and `{{auto.*}}`
 - `params`: query string parameters to override for this test case
+- `headers`: request headers for this test case (empty `{}` if none) — merged over the global headers, under any flow `header_import`
 - `assertions`: list of response assertions (see below)
 - `context_export`: response values exported for later flow steps. **At the test-case level this is a dict** (`{"var_name": "response.path.to.value"}`), unlike the flow-step `context_export`, which is a list
 - `tags`: optional list of pytest markers — common ones: `smoke`, `regression`, `integration`, `negative`
 - `priority`: optional, values: `critical`, `high`, `medium`, `low`
-- `dataset`: optional — data-driven binding; the case runs once per row (asset file / saved query / inline rows) the binding's `mapping` (`[{"column", "destination": "payload"|"params"|"headers", "path"}]`) says which column replaces which **literal** of the case; unmapped keys keep the case's value. Never write `{{data.<column>}}` into the case. Schema and rules: `ai-rules/reference/dataset-binding.md` (MCP resource `qa-flow://schemas/dataset`); preview with `preview_dataset`
+- `dataset`: optional — data-driven binding; the case runs once per row (asset file / saved query / inline rows) the binding's `mapping` (`[{"column", "destination": "payload"|"params"|"headers"|"assertions"|"expected_status"|"path_segments", "path"}]`) says which column replaces which **literal** of the case (for `assertions`, `path` is the assertion's `field` and only its expected `value` changes, at run time; `"expected_status"` always has `path: "expected_status"` and swaps the expected status code; `"path_segments"` with `path` = a 1-based segment position swaps that piece of the API path, e.g. `X` in `/api/X/get` is `"2"`); unmapped keys keep the case's value. Never write `{{data.<column>}}` into the case. Schema and rules: `ai-rules/reference/dataset-binding.md` (MCP resource `qa-flow://schemas/dataset`); preview with `preview_dataset`
 
-> ⚠️ **No per-test-case `headers` field.** The generator does **not** read a `headers` key on a test case — request headers come from the global `headers` map in `user_data/global_data.py`, merged with any flow-level `header_import` (and `session_config` when shared session is on). To vary a header per scenario (e.g. an `invalid_tenant` case), inject it through the flow step's `header_import`, not a test-case `headers` field. This mirrors the "no `headers` field on a step" rule in `ai-rules/reference/build-workflow.md`.
+> **Per-test-case `headers`.** A test case may carry a `headers` map (e.g. an `invalid_tenant` case with `{"tenant": "bad"}`); values support `{{env.*}}` and `{{context.*}}`. Request headers are built as: the global `headers` map in `user_data/global_data.py`, then the test case's `headers` (a case header beats a global one with the same name), then any flow-level `header_import`. A dataset `mapping` row with `destination: "headers"` feeds a column into one of these literals. A flow **step** still has no `headers` field — see `ai-rules/reference/build-workflow.md`. Credential headers (auth / CSRF / API key / session) are never hardcoded here: use `{{env.*}}` or a flow-extracted value.
 
 ### Assertions
 Assertions validate response fields beyond the status code. Format:

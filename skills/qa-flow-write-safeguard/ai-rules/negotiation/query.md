@@ -59,7 +59,7 @@ Ask in this exact order, one message per question (skip a question only when the
    - **If the statement mutates data (any SQL write — INSERT/UPDATE/DELETE/CALL/DO, or Mongo `update`)** — flag it explicitly now; it is a write against a real database (see *Destructive-write guard*).
 5. **The query body** — usually already collected in question 1; ask only for what's still missing.
    - *SQL:* ask for the `sql_query` (or derive it from what the user described). Use placeholders for every dynamic value — `%s` (positional) or `%(name)s` (named), consistently within one statement.
-   - *Mongo:* ask for the `filter` (and `projection`), or the `pipeline` for `aggregate`. Use `"{param_name}"` placeholders for dynamic values.
+   - *Mongo:* ask for the `filter` (and `projection`), or the `pipeline` for `aggregate` (no filter needed); for `update` also ask for the `update` — the change to apply (`{"$set": {...}}`; a plain dict is a `$set`). Use `"{param_name}"` placeholders for dynamic values.
    - **For every static literal** (client IDs, tenant IDs, status IDs, usernames, dates, secrets) apply *Static Values → Parameters or Env Vars* below — do **not** hardcode it. Several pending literals are presented together in one table-style message, each picking its home.
 6. **Parameters & return type — ONE grouped message.** Present **all** placeholders in a single table-style question — for each, the parameter `name` (snake_case, valid Python identifier), `type`, and whether it is `required` (the count of parameters must match the count of placeholders) — and, in the same message, the return type:
    - *SQL* (`return_type`): `(1) record` (first row as dict) `(2) array` (all rows) `(3) field` (single value of first row) `(4) boolean` (rowcount > 0) `(5) count` (the count value).
@@ -112,7 +112,7 @@ Only after explicit user confirmation:
 1. **SQL only:** call `validate_sql(database, sql_query, parameters, return_type)` first — it checks syntax (EXPLAIN / sqlparse) and that the generated Python method compiles. Fix any error before saving.
 2. Call `save_query` with the agreed parameters:
    - **`kind='sql'`** → `database`, `sql_query`, **`query_type='raw_sql'` (always)**, `return_type`, `parameters`.
-   - **`kind='mongo'`** → `database`, `collection`, `operation`, `filter` (and `projection`, or `pipeline` for aggregate), `parameters`.
+   - **`kind='mongo'`** → `database`, `collection`, `operation`, `filter` (and `projection`, or `pipeline` for aggregate, or `update` for update), `parameters`.
    - **`kind='definition'`** → `method_name`, `collection`, `operation`, `filter`, `projection`, `return_type`, `parameters` (JSON definition only, no Python method).
    - `parameters` format: `[{ "name": ..., "type": ..., "required": true|false }]`.
    - Any kind: `description` / `note` / `labels` when the user kept or gave one (stored next to the query, not in its code). To change only those on an existing query: `update_query(query_name, kind='meta', description=…, note=…, labels=[…])`.

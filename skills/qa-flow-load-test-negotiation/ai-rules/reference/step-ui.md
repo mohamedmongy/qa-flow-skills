@@ -215,6 +215,16 @@ A script that should start clean does the opposite on purpose (terminate + activ
 
 Each mobile script pays the driver's session start. Put actions that belong together in **one** script rather than one step per tap; split a script only where another step type (a query, an API call) has to run in between.
 
+### Apple Pay and Google Pay (TestMu only)
+
+The wallet is turned on by the **target**, never the script. Its TestMu binding's `caps` carry `{"lt:options": {"applePay": true, "applePayCardType": ["visa"]}}` for iOS (Real Device Plus Automation Cloud plan; iPhone 13–17), or `{"lt:options": {"playStoreLogin": {"email": "{{env.GOOGLE_PLAY_EMAIL}}", "password": "{{env.GOOGLE_PLAY_PASSWORD}}"}}}` for Android. The Google account must not use 2FA, and the password is a secret env var, never a literal.
+- **Apple Pay:** the script taps the app's Apple Pay button, then calls `confirm_apple_pay(driver)` from `qa_flow_session`, which confirms the sheet and types the device passcode (`passcode=` argument, else env `APPLE_PAY_PASSCODE`, else `123456`). On a non-TestMu target it raises. The app must keep its in-app-payments entitlement.
+- **Google Pay:** no helper. The Google Pay sheet is ordinary UI the script taps with portable lookups.
+
+### Biometrics — fingerprint and Face ID (TestMu only)
+
+Turned on by the **target**, never the script: its TestMu binding's `caps` carry `{"lt:options": {"enableBiometricsAuthentication": true, "autoAcceptAlerts": false, "autoDismissAlerts": false}}` (Android 11+, iOS 13+; the app must use `BiometricPrompt` / `BiometricManager` / `KeyguardManager` on Android, `LAContext` on iOS — keychain items protected by biometrics are not supported). The script opens its session with `open_driver(..., accept_alerts=False)`, taps whatever asks for biometrics, then calls `inject_biometric(driver, "pass")` (or `"fail"`) from `qa_flow_session`; on a non-TestMu target it raises.
+
 ## Appium as a HyperExecute job (a target binding's `executor: "hyperexecute"`)
 
 An Appium step whose target runs its app on `lambdatest` normally runs its Python script on this machine, which talks to LambdaTest's hub. When that binding also sets `executor: "hyperexecute"` (a target of the scheme — e.g. *Android on LambdaTest via HyperExecute job*; the step itself names no executor) the same script — placeholders already filled in — runs as a HyperExecute job on a TestMu Windows VM (`Common/ui/hyperexecute_appium.py`):

@@ -56,7 +56,7 @@ Validate and inspect a binding with the **`preview_dataset`** MCP tool (dashboar
 
 | Where | Syntax |
 |---|---|
-| `payload`, `params`, `query_params`, `headers` | a `mapping` row (`column → destination.path`) — legacy `{{data.<column>}}` still resolves |
+| `payload`, `params`, `query_params`, `headers`, an assertion's expected `value`, a URL path segment | a `mapping` row (`column → destination.path`) — legacy `{{data.<column>}}` still resolves |
 | `header_import.variable` | `data.<column>` (short form) |
 | `context_import` | `data.<column>` |
 | Python-code conditions / wait-until | `get_var('data.<column>')` |
@@ -91,7 +91,7 @@ A binding may carry a `mapping`: which column feeds which value the user left as
 | Field | Values |
 |---|---|
 | `column` | a column of the dataset — missing at run time fails that row, naming the mapping |
-| `destination` | `payload` · `params` · `query_params` (DB steps) · `headers` |
+| `destination` | `payload` · `params` · `query_params` (DB steps) · `headers` · `assertions` · `expected_status` · `path_segments` — **`assertions`** (test-case rows only): `path` is the assertion's `field` exactly as saved, and the column replaces that assertion's expected `value` for the run only. The saved value stays the one a run without data checks against. Exactly one assertion must use that field. **`expected_status`** (test-case rows only, `path` is always `"expected_status"`): the column replaces the case's expected status code for the run only; a digit string becomes a number. Both checks are guessed by name and ticked when a column matches: `expected_<name>` first (`expected_name` → the assertion on `response.data.name`), then the plain name rules. For the status, `status`, `status_code` and `http_status` count too, but only for checks, never for a payload key. A column made for a check is ticked even on a negative test case. A check no column matches is listed unticked for the user to pick. `expected_execution_time` is not mappable. **`path_segments`** (flow rows: `level: "step"` only): `path` is the segment's 1-based position in the API's saved path (in `/api/X/get`, `X` is `"2"`), and the column replaces that segment, URL-encoded, for the run only. A segment that is already wired (`{{env.*}}`) is never offered, and these rows are never ticked automatically. |
 | `path` | dot path into that destination, **no array indices** |
 | `step` / `level` | flow bindings only: `step` rewrites the step's own override (so every selected test case gets it), `test_case` needs `test_case` and touches only that one |
 | `dismissed` | mapping keys (`step\|level[:case]\|destination\|normalized path`) never to propose again |
