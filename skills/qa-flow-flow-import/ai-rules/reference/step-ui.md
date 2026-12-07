@@ -25,10 +25,10 @@ There are no action lists, no `target`, no `runner`, no `cloud`, no step-level `
 |---|---|---|
 | `scheme` | a scheme's key | required — the apps blueprint (Environments → Schemes & releases; `list_app_releases`) |
 | `app` | an app key of that scheme | required — the one app this step drives (e.g. `merchant_ios`, `seller_ios`, `portal`); its platform (`ios` / `android` / `web`) comes with it |
-| `engine` | `appium`, `playwright` | required — what the script drives: Appium for a mobile app, Playwright (or Appium through WebDriver) for a website |
+| `engine` | `appium`, `playwright` | required — what the script drives: Appium for a mobile app, and Appium through WebDriver for a website. **Playwright is not offered** — not in the dashboard, not through MCP (`list_app_releases` leaves it out); the engine stays only so an older flow file still runs, and the Playwright notes below describe that legacy engine |
 | `language` | `python` | required — what the script is written in; must be one of the engine's languages. `python` runs on the project's interpreter, so the project's Appium / Playwright clients import |
 | `script` | text | required — the whole script, as the user gave it |
-| `options` | object | optional — typed options, `{"<name>": value}`. Each option is declared once (`catalog` -> `options`: name, kind — `string`, `integer`, `number`, `boolean`, `choice` or `object` —, choices and the engines / languages / platforms / providers it applies to). Validated on save (known name, in scope, value of its kind) and handed to the script as the env var `QA_FLOW_OPTION_<NAME>` holding the value as JSON. The catalog lists none today, so any name is refused. |
+| `options` | object | optional — typed options, `{"<name>": value}`. Each option is declared once (`catalog` -> `options`: name, kind — `string`, `integer`, `number`, `boolean`, `choice` or `object` —, choices and the engines / languages / platforms / providers it applies to). Validated on save (known name, in scope, value of its kind) and handed to the script as the env var `QA_FLOW_OPTION_<NAME>` holding the value as JSON. The catalog lists `hyperexecute_os` today (`win` / `linux`, Appium on LambdaTest); any other name is refused. |
 | `timeout` | seconds | optional; default 600 (`QA_FLOW_UI_STEP_TIMEOUT` changes the default for a run) |
 | `description` | text | optional |
 
@@ -59,7 +59,7 @@ Schemes and releases are the same in every environment. An app a flow step targe
 
 | Platform | Engine | provider a target may bind it to |
 |---|---|---|
-| web | playwright, appium | local, browserstack, lambdatest |
+| web | appium (playwright: legacy, not offered) | local, browserstack, lambdatest |
 | ios / android | appium | local, browserstack, lambdatest |
 
 An engine that is not in this table for the app's platform is refused.
@@ -162,7 +162,7 @@ A step can take values from the API calls its app or page made, and show those c
       ...
   ```
 
-  A WebDriver session needs WebDriver BiDi: the web targets ask for it (`"webSocketUrl": True`) on Chrome, Edge and Firefox. A session the script **joined** (`open_driver(continue_session=…)`) has no capabilities: the step that opened it exports its BiDi address (`open_driver(keep_open=True)` exports `bidi_url`), and the joining step passes it — `capture(driver, bidi_url="{{context.request_otp.bidi_url}}")`. **Safari has no WebDriver BiDi**: drive it with Playwright WebKit (`"browserName": "webkit"`); a WebDriver session without BiDi makes `capture` fail with that message. With Playwright, a body is read while Playwright has control — wait for the page to react (a locator wait) before navigating away. No DevTools (CDP) route.
+  A WebDriver session needs WebDriver BiDi: the web targets ask for it (`"webSocketUrl": True`) on Chrome, Edge and Firefox. A session the script **joined** (`open_driver(continue_session=…)`) has no capabilities: the step that opened it exports its BiDi address (`open_driver(keep_open=True)` exports `bidi_url`), and the joining step passes it — `capture(driver, bidi_url="{{context.request_otp.bidi_url}}")`. **Safari has no WebDriver BiDi**, so a new step can't capture responses on Safari — use Chrome, Edge or Firefox for a step that declares `responses` ; a WebDriver session without BiDi makes `capture` fail with that message. With Playwright, a body is read while Playwright has control — wait for the page to react (a locator wait) before navigating away. No DevTools (CDP) route.
 - **Native app (Appium):** nothing to write — `open_driver()` prints the session id (`QA_FLOW_SESSION <id>`, also for a joined session); QA Flow reads that session's network log on the target's provider once the script has ended (polling up to 5 minutes — the providers write it after the session ends) and matches the declared calls in it.
 
   LambdaTest (real devices) and BrowserStack keep the response bodies in their mobile logs. **A Local mobile device** gets the same through mitmproxy (`Common/ui/local_capture.py`, needs `uv tool install mitmproxy`): QA Flow starts one `mitmdump` per device per flow run at its first Local mobile step and records every call with its body to `<artifacts>/<udid>.calls.jsonl`; a step declaring `responses` reads them from there. Android (emulator or USB): the proxy is set over adb and, with root, its CA is added to the system store (no root: install it as a user CA); iOS simulator: the CA via `simctl keychain` and mitmproxy's local mode on the simulator's UDID (approve its network extension once); iOS device: set up by hand once (Wi-Fi proxy → this Mac, port `LOCAL_IOS_PROXY_PORT`, default 8890; CA from http://mitm.it trusted). An app that pins its API's certificate can't be read (its calls fail through the proxy) — use a build with pinning off. A capture that can't start fails only the steps that declare `responses`. BrowserStack's **web** log has bodies too (`networkLogsOptions.captureContent`, set by its profile), so a BrowserStack Safari WebDriver step may hand over its session id instead of capturing; LambdaTest's web log has none (checked 2026-10-05) — the step fails with a message pointing to `capture`.
@@ -235,7 +235,7 @@ An Appium step whose target runs its app on `lambdatest` normally runs its Pytho
 - **What the VM has.** Python of the same minor version as the flow's, and the `Appium-Python-Client` / `selenium` / `requests` versions installed here; a script importing anything else fails on the VM. The script's resolved text — including any `{{env.*}}` secret it uses — and `QA_FLOW_RUNNER_HUB_URL` with its credentials travel to TestMu with the job.
 - **Prerequisites:** `LT_USERNAME` / `LT_ACCESS_KEY` and the HyperExecute CLI — `hyperexecute` on the PATH, `HYPEREXECUTE_BIN`, or downloaded once into `~/.hyperexecute/`; the plan must include HyperExecute and real devices. Jobs run on Windows VMs: LambdaTest's hub refused every new device session from a Linux VM (2026-10-22).
 
-When negotiating, it is a choice of the flow's target (`negotiation/flow.md` question 4), never a step setting: offer such a target with its cost — slower steps (VM setup per job) and no access to this machine's network. A binding's executor applies only to the steps it can run (Appium + Python); the others on that target use the provider directly.
+When negotiating, it is a choice of the flow's target (`negotiation/flow.md` question 1 (c)), never a step setting: offer such a target with its cost — slower steps (VM setup per job) and no access to this machine's network. A binding's executor applies only to the steps it can run (Appium + Python); the others on that target use the provider directly.
 
 ## Failures and results
 
@@ -248,6 +248,6 @@ When negotiating, it is a choice of the flow's target (`negotiation/flow.md` que
 The script's own requirements, on the machine that runs the flow:
 
 - **Python + Appium:** the `mobile` extra (`Appium-Python-Client`), Appium 3 on the PATH with the XCUITest (iOS) or UiAutomator2 (Android) driver, the Android SDK with `ANDROID_HOME` set / Xcode (`xcrun`), and the AVD / simulator (or a connected real device). iOS on Local, when XCUITest can't build WebDriverAgent with the installed Xcode: set `IOS_WDA_DERIVED_DATA` to a prebuilt WDA's derived data (`xcodebuild build-for-testing … -derivedDataPath <dir>`) and Local iOS sessions get `appium:usePrebuiltWDA` + `appium:derivedDataPath` (`docs/device-providers.md` → *Local runs*).
-- **Python + Playwright:** the `web` extra (`playwright`) and `playwright install chromium`.
-- **WebDriver websites:** the browser and the `selenium` package (Selenium Manager fetches its driver); Safari needs `safaridriver --enable` run once.
+- **WebDriver websites:** the browser and the `selenium` package (Selenium Manager fetches its driver); on Local, the browser's WebDriver server (ChromeDriver at `:9515` for Chrome — the built-in Local provider starts it when nothing answers); Safari needs `safaridriver --enable` run once.
+- **Python + Playwright** (legacy steps only): the `web` extra (`playwright`) and `playwright install chromium`.
 - On the built-in **Local** target a run starts what is missing and reuses what answers — the WebDriver server, Appium, the emulator / simulator (never a real device) — and installs the release's build per the binding's `install`; it never installs a toolchain. What it started keeps running for the next run; `qa-flow local status` / `qa-flow local stop` (or *Stop local devices* on the Device Providers page's Local card) show and stop it — only what QA Flow started. Details: `docs/device-providers.md` → *Local runs*.

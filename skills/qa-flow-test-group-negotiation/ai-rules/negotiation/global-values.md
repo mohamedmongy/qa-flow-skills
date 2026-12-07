@@ -17,7 +17,7 @@ A named value shared by every API, query and flow, stored in `data/global_values
 | `name` | `[A-Za-z_][A-Za-z0-9_]*` — referenced as `{{global.NAME}}` |
 | `producer` | `{template, source_step?, path?}` — a saved **prerequisite template** run lazily when the value is missing or expired; `source_step`/`path` default to the template's first mapping onto the target. `null` = a value set by hand |
 | `ttl_seconds` | How long a produced (or hand-set) value stays fresh. Produced values default to 1800; a hand-set value with no TTL never expires |
-| `inject` | `{header, prefix, apis}` — the header every **listed API** receives automatically (inside flows too). Opt-in per API only |
+| `inject` | The header an API receives automatically (inside flows too). Either `{header, prefix, all_apis: true, except: [...]}`, for **every API** (APIs added later too) except the listed ones, which is the default for a new rule; or `{header, prefix, apis: [...]}`, for **only the listed APIs** |
 | `sensitive` | Default `true` — values are masked everywhere unless revealed |
 
 **One namespace, one cached value per key, for every environment.** A token produced against one environment is reused by a run against another until it expires. Before switching environment, propose `clear` (with no name) — never assume it was done.
@@ -55,9 +55,9 @@ Ask in this order, one topic per message (`reference/selection-format.md`):
 1. **Key**: create a new key or change an existing one. For a new key, propose a name, run the availability check, and suggest an alternative if it collides.
 2. **Source**: a producer (pick a prerequisite template from `list_prerequisite_templates`, and the path only if the default mapping is wrong), or a value set by hand (§4).
 3. **Settings**: ask about `ttl_seconds`, `sensitive` and the inject rule's header and prefix together as one question.
-4. **Opt-ins** (only if there is an inject rule): which APIs receive the header, as one multi-select question.
+4. **Opt-ins** (only if there is an inject rule): one question. Either **all APIs, including new ones** (the default), with any exceptions as a multi-select; or **only the APIs picked**, as a multi-select.
 
-**Confirm** with one summary: the name, the producer or the masked value, the TTL, whether it's sensitive, the inject rule, and the APIs.
+**Confirm** with one summary: the name, the producer or the masked value, the TTL, whether it's sensitive, the inject rule, and its reach: "all APIs except …" or the list of APIs.
 
 - `delete`: list every artifact that references `{{global.KEY}}` or opts in to it, and get an explicit yes first.
 - `refresh`: runs the producer for real, so it needs a yes.
